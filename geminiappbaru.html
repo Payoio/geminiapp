@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Katalog Produk</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Gaya kustom untuk memastikan aplikasi terlihat baik */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            color: #1f2937;
+        }
+        .container {
+            max-width: 1200px;
+        }
+        .admin-active {
+            border: 4px solid #ef4444; /* Border merah saat mode admin aktif */
+            transition: border-color 0.3s ease-in-out;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div id="appContainer" class="container mx-auto bg-white p-6 md:p-10 rounded-2xl shadow-xl">
+
+        <!-- Header Aplikasi -->
+        <header class="text-center mb-10">
+            <h1 class="text-3xl md:text-5xl font-extrabold text-blue-600">Katalog Produk</h1>
+            <p class="mt-2 text-lg text-gray-500">Sawah Ladang Makmur</p>
+        </header>
+
+        <!-- Navigasi Menu -->
+        <nav class="flex justify-center space-x-4 mb-8 flex-wrap gap-2">
+            <button id="showCategoriesBtn" class="px-6 py-3 rounded-xl font-semibold text-white bg-blue-500 hover:bg-blue-600 transition-colors shadow-lg">
+                Kelola Kategori
+            </button>
+            <button id="showAllProductsBtn" class="px-6 py-3 rounded-xl font-semibold text-white bg-green-500 hover:bg-green-600 transition-colors shadow-lg">
+                Semua Produk
+            </button>
+            <button id="showDataManagementBtn" class="px-6 py-3 rounded-xl font-semibold text-white bg-gray-500 hover:bg-gray-600 transition-colors shadow-lg">
+                Kelola Data
+            </button>
+            <!-- Tombol Mode Admin/Log Out -->
+            <button id="adminModeBtn" class="px-6 py-3 rounded-xl font-semibold text-white bg-red-500 hover:bg-red-600 transition-colors shadow-lg">
+                Mode Admin
+            </button>
+        </nav>
+        
+        <!-- Modal Kata Sandi -->
+        <div id="passwordModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden z-50 flex items-center justify-center">
+            <div class="bg-white p-8 rounded-xl shadow-2xl w-96">
+                <h3 class="text-2xl font-bold mb-4">Masukkan Kata Sandi</h3>
+                <input type="password" id="passwordInput" placeholder="Kata Sandi Admin" class="w-full p-3 border border-gray-300 rounded-lg mb-4 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <div class="flex justify-between">
+                    <button id="cancelPasswordBtn" class="px-4 py-2 bg-gray-300 rounded-lg hover:bg-gray-400">Batal</button>
+                    <button id="submitPasswordBtn" class="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600">Masuk</button>
+                </div>
+                <p id="passwordMessage" class="mt-4 text-sm text-center text-red-500"></p>
+            </div>
+        </div>
+
+        <!-- Bagian Kategori -->
+        <section id="categorySection" class="hidden">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-2xl font-bold">Kelola Kategori</h2>
+                <button id="showAddCategoryFormBtn" class="px-4 py-2 bg-blue-500 text-white rounded-lg font-semibold hover:bg-blue-600 transition-colors hidden">
+                    + Tambah Kategori
+                </button>
+            </div>
+
+            <!-- Formulir Tambah Kategori (Tersembunyi secara default) -->
+            <div id="addCategoryFormContainer" class="bg-gray-100 p-6 rounded-xl shadow-inner mb-6 hidden">
+                <h3 class="text-xl font-semibold mb-3">Tambah Kategori Baru</h3>
+                <form id="categoryForm" class="flex flex-col md:flex-row md:space-x-4">
+                    <input type="text" id="categoryName" placeholder="Nama Kategori" class="flex-1 p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 mb-3 md:mb-0">
+                    <button type="submit" class="px-6 py-3 bg-blue-500 text-white font-semibold rounded-lg hover:bg-blue-600 transition-colors">Tambah Kategori</button>
+                </form>
+            </div>
+            
+            <!-- Daftar Kategori -->
+            <div class="bg-white p-6 rounded-xl shadow-lg border border-gray-200">
+                <h3 class="text-xl font-semibold mb-3">Daftar Kategori</h3>
+                <div id="categoryList" class="space-y-4">
+                    <!-- Kategori akan dirender di sini oleh JavaScript -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Bagian Produk (Sekarang ini adalah tampilan awal) -->
+        <section id="productSection">
+            <div class="flex items-center justify-between mb-4">
+                <h2 id="productSectionTitle" class="text-2xl font-bold">Semua Produk</h2>
+                <div class="flex items-center space-x-2">
+                    <!-- Dropdown Filter Kategori -->
+                    <select id="productFilterCategory" class="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500">
+                        <option value="all">Pilih Kategori</option>
+                    </select>
+                    <!-- Tombol Tambah Produk -->
+                    <button id="showAddProductFormBtn" class="px-4 py-2 bg-green-500 text-white rounded-lg font-semibold hover:bg-green-600 transition-colors hidden">
+                        + Tambah Produk
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Formulir Tambah Produk (Tersembunyi secara default) -->
+            <div id="addProductFormContainer" class="bg-gray-100 p-6 rounded-xl shadow-inner mb-6 hidden">
+                <h3 class="text-xl font-semibold mb-3">Tambah Produk Baru</h3>
+                <form id="productForm">
+                    <div class="grid md:grid-cols-2 gap-4 mb-4">
+                        <input type="text" id="productName" placeholder="Nama Produk" class="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500">
+                        <select id="productCategory" class="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500">
+                            <option value="">Pilih Kategori</option>
+                        </select>
+                        <input type="number" id="productPrice" placeholder="Harga" class="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500">
+                        <input type="text" id="productImage" placeholder="URL Gambar Produk" class="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 col-span-2">
+                        <textarea id="productDescription" placeholder="Deskripsi Produk" rows="3" class="p-3 border border-gray-300 rounded-lg col-span-2 focus:outline-none focus:ring-2 focus:ring-green-500"></textarea>
+                    </div>
+                    <button type="submit" class="w-full px-6 py-3 bg-green-500 text-white font-semibold rounded-lg hover:bg-green-600 transition-colors">Tambah Produk</button>
+                </form>
+            </div>
+            
+            <!-- Daftar Produk -->
+            <div class="bg-white p-6 rounded-xl shadow-lg border border-gray-200">
+                <h3 class="text-xl font-semibold mb-3">Daftar Produk</h3>
+                <div id="productList" class="space-y-4">
+                    <!-- Produk akan dirender di sini oleh JavaScript -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Bagian Detail Produk -->
+        <section id="productDetailSection" class="hidden">
+            <button id="backToProductsBtn" class="mb-4 px-4 py-2 bg-gray-200 text-gray-700 rounded-lg font-semibold hover:bg-gray-300 transition-colors">
+                &larr; Kembali ke Daftar Produk
+            </button>
+            <div id="productDetailCard" class="bg-white p-6 rounded-xl shadow-lg border border-gray-200">
+                <!-- Detail produk akan dirender di sini oleh JavaScript -->
+            </div>
+        </section>
+
+        <!-- Bagian Manajemen Data (Impor & Ekspor) -->
+        <section id="dataManagementSection" class="hidden">
+            <h2 class="text-2xl font-bold mb-4">Kelola Data (Impor & Ekspor)</h2>
+            <div class="bg-gray-100 p-6 rounded-xl shadow-inner mb-6">
+                <p class="text-gray-600 mb-4">Anda dapat mengekspor data yang ada atau mengimpor data baru dengan menyalin/menempelkan teks JSON di bawah ini.</p>
+                <textarea id="dataJson" rows="15" class="w-full p-4 border border-gray-300 rounded-lg font-mono text-sm focus:outline-none focus:ring-2 focus:ring-gray-500"></textarea>
+                <div class="flex justify-between mt-4 space-x-4">
+                    <button id="exportDataBtn" class="flex-1 px-6 py-3 bg-gray-500 text-white font-semibold rounded-lg hover:bg-gray-600 transition-colors">Ekspor Data</button>
+                    <button id="importDataBtn" class="flex-1 px-6 py-3 bg-blue-500 text-white font-semibold rounded-lg hover:bg-blue-600 transition-colors">Impor Data</button>
+                    <button id="closeDataManagementBtn" class="flex-1 px-6 py-3 bg-red-500 text-white font-semibold rounded-lg hover:bg-red-600 transition-colors">Tutup</button>
+                </div>
+                <div id="dataMessage" class="mt-4 text-center text-red-500 font-medium"></div>
+            </div>
+        </section>
+
+    </div>
+
+    <script>
+        // Ambil elemen HTML
+        const appContainer = document.getElementById('appContainer');
+        const categorySection = document.getElementById('categorySection');
+        const productSection = document.getElementById('productSection');
+        const productDetailSection = document.getElementById('productDetailSection');
+        const dataManagementSection = document.getElementById('dataManagementSection');
+        const showCategoriesBtn = document.getElementById('showCategoriesBtn');
+        const showAllProductsBtn = document.getElementById('showAllProductsBtn');
+        const showDataManagementBtn = document.getElementById('showDataManagementBtn');
+        const adminModeBtn = document.getElementById('adminModeBtn');
+
+        const showAddCategoryFormBtn = document.getElementById('showAddCategoryFormBtn');
+        const addCategoryFormContainer = document.getElementById('addCategoryFormContainer');
+        const categoryForm = document.getElementById('categoryForm');
+        const categoryList = document.getElementById('categoryList');
+        
+        const showAddProductFormBtn = document.getElementById('showAddProductFormBtn');
+        const addProductFormContainer = document.getElementById('addProductFormContainer');
+        const productForm = document.getElementById('productForm');
+        const productList = document.getElementById('productList');
+        const productSectionTitle = document.getElementById('productSectionTitle');
+        const productCategorySelect = document.getElementById('productCategory');
+        const productFilterCategory = document.getElementById('productFilterCategory');
+        
+        const backToProductsBtn = document.getElementById('backToProductsBtn');
+        const productDetailCard = document.getElementById('productDetailCard');
+        
+        const dataJsonTextarea = document.getElementById('dataJson');
+        const exportDataBtn = document.getElementById('exportDataBtn');
+        const importDataBtn = document.getElementById('importDataBtn');
+        const closeDataManagementBtn = document.getElementById('closeDataManagementBtn');
+        const dataMessage = document.getElementById('dataMessage');
+
+        const passwordModal = document.getElementById('passwordModal');
+        const passwordInput = document.getElementById('passwordInput');
+        const submitPasswordBtn = document.getElementById('submitPasswordBtn');
+        const cancelPasswordBtn = document.getElementById('cancelPasswordBtn');
+        const passwordMessage = document.getElementById('passwordMessage');
+
+        // Kata sandi admin sederhana
+        const ADMIN_PASSWORD = 'admin123';
+        let isAdminMode = false; // Status mode admin
+
+        // Data awal (akan dimuat dari localStorage)
+        let categories = JSON.parse(localStorage.getItem('categories')) || [];
+        let products = JSON.parse(localStorage.getItem('products')) || [];
+
+        // Fungsi untuk menyimpan data ke localStorage
+        const saveData = () => {
+            localStorage.setItem('categories', JSON.stringify(categories));
+            localStorage.setItem('products', JSON.stringify(products));
+        };
+
+        // Fungsi untuk menampilkan/menyembunyikan bagian
+        const showSection = (section) => {
+            categorySection.classList.add('hidden');
+            productSection.classList.add('hidden');
+            productDetailSection.classList.add('hidden');
+            dataManagementSection.classList.add('hidden');
+            section.classList.remove('hidden');
+        };
+
+        // Render daftar kategori (sekarang dengan tombol klik)
+        const renderCategories = () => {
+            categoryList.innerHTML = '';
+            categories.forEach((category, index) => {
+                const categoryItem = document.createElement('div');
+                categoryItem.className = 'flex items-center justify-between bg-gray-50 p-4 rounded-lg shadow-sm';
+                
+                let adminButtons = '';
+                if (isAdminMode) {
+                    adminButtons = `
+                        <div>
+                            <button onclick="editCategory(${index})" class="text-yellow-500 hover:text-yellow-600 font-bold mr-2">Edit</button>
+                            <button onclick="deleteCategory(${index})" class="text-red-500 hover:text-red-600 font-bold">Hapus</button>
+                        </div>
+                    `;
+                }
+
+                categoryItem.innerHTML = `
+                    <button onclick="showProductsByCategory(${index})" class="flex-1 text-left font-medium text-gray-800 hover:text-blue-600 transition-colors">${category}</button>
+                    ${adminButtons}
+                `;
+                categoryList.appendChild(categoryItem);
+            });
+        };
+
+        // Render daftar produk (dengan opsi untuk memfilter)
+        const renderProducts = (productsToRender = products, title = 'Semua Produk') => {
+            productList.innerHTML = '';
+            productSectionTitle.textContent = title;
+            if (productsToRender.length === 0) {
+                productList.innerHTML = `<p class="text-center text-gray-500">Tidak ada produk untuk ditampilkan.</p>`;
+                return;
+            }
+            productsToRender.forEach((product, index) => {
+                const categoryName = categories[product.categoryIndex] || 'Tidak ada kategori';
+                const productItem = document.createElement('div');
+                productItem.className = 'flex items-center bg-gray-50 p-4 rounded-xl shadow-sm';
+                
+                let adminButtons = '';
+                if (isAdminMode) {
+                    adminButtons = `
+                        <div class="mt-3 text-right">
+                            <button onclick="showProductDetail(${products.indexOf(product)})" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-1 px-3 rounded-lg mr-2">Lihat Detail</button>
+                            <button onclick="editProduct(${products.indexOf(product)})" class="text-yellow-500 hover:text-yellow-600 font-bold mr-2">Edit</button>
+                            <button onclick="deleteProduct(${products.indexOf(product)})" class="text-red-500 hover:text-red-600 font-bold">Hapus</button>
+                        </div>
+                    `;
+                } else {
+                    adminButtons = `
+                        <div class="mt-3 text-right">
+                            <button onclick="showProductDetail(${products.indexOf(product)})" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-1 px-3 rounded-lg">Lihat Detail</button>
+                        </div>
+                    `;
+                }
+
+                productItem.innerHTML = `
+                    <img src="${product.imageUrl || 'https://placehold.co/100x100?text=No+Image'}" alt="${product.name}" class="w-20 h-20 object-cover rounded-lg mr-4">
+                    <div class="flex-1">
+                        <div class="flex items-center justify-between mb-1">
+                            <h4 class="text-lg font-bold text-green-700">${product.name}</h4>
+                            <span class="text-sm font-semibold text-gray-500">${categoryName}</span>
+                        </div>
+                        <p class="text-green-600 font-bold">Harga: Rp${product.price.toLocaleString('id-ID')}</p>
+                        ${adminButtons}
+                    </div>
+                `;
+                productList.appendChild(productItem);
+            });
+        };
+        
+        // Fungsi untuk menampilkan produk berdasarkan kategori
+        const showProductsByCategory = (categoryIndex) => {
+            const filteredProducts = products.filter(p => p.categoryIndex === categoryIndex);
+            const categoryName = categories[categoryIndex];
+            renderProducts(filteredProducts, `Produk: ${categoryName}`);
+            showSection(productSection);
+            productFilterCategory.value = categoryIndex;
+        };
+
+        // Fungsi untuk menampilkan detail produk
+        const showProductDetail = (index) => {
+            const product = products[index];
+            const categoryName = categories[product.categoryIndex] || 'Tidak ada kategori';
+            
+            productDetailCard.innerHTML = `
+                <img src="${product.imageUrl || 'https://placehold.co/600x200?text=No+Image'}" alt="${product.name}" class="block max-h-80 mx-auto w-auto object-contain rounded-lg mb-4">
+                <h3 class="text-3xl font-extrabold text-green-700 mb-2">${product.name}</h3>
+                <p class="text-gray-500 text-sm font-semibold mb-4">Kategori: ${categoryName}</p>
+                <div class="mb-4">
+                    <h4 class="text-lg font-bold">Deskripsi Produk</h4>
+                    <p class="text-gray-600">${product.description}</p>
+                </div>
+                <div class="mb-4">
+                    <h4 class="text-lg font-bold">Harga</h4>
+                    <p class="text-green-600 text-2xl font-bold">Rp${product.price.toLocaleString('id-ID')}</p>
+                </div>
+            `;
+            showSection(productDetailSection);
+        };
+
+        // Render opsi kategori di dropdown formulir produk dan filter
+        const renderProductCategories = () => {
+            productCategorySelect.innerHTML = '<option value="">Pilih Kategori</option>';
+            productFilterCategory.innerHTML = '<option value="all">Semua Produk</option>';
+            categories.forEach((category, index) => {
+                const optionForm = document.createElement('option');
+                optionForm.value = index;
+                optionForm.textContent = category;
+                productCategorySelect.appendChild(optionForm);
+
+                const optionFilter = document.createElement('option');
+                optionFilter.value = index;
+                optionFilter.textContent = category;
+                productFilterCategory.appendChild(optionFilter);
+            });
+        };
+
+        // Fungsi untuk mengatur tampilan UI berdasarkan mode admin
+        const setAdminModeUI = () => {
+            if (isAdminMode) {
+                appContainer.classList.add('admin-active');
+                adminModeBtn.textContent = 'Log Out Admin';
+                adminModeBtn.classList.remove('bg-red-500', 'hover:bg-red-600');
+                adminModeBtn.classList.add('bg-orange-500', 'hover:bg-orange-600');
+                // Tampilkan form tambah kategori/produk
+                document.getElementById('showAddCategoryFormBtn').classList.remove('hidden');
+                document.getElementById('showAddProductFormBtn').classList.remove('hidden');
+            } else {
+                appContainer.classList.remove('admin-active');
+                adminModeBtn.textContent = 'Mode Admin';
+                adminModeBtn.classList.remove('bg-orange-500', 'hover:bg-orange-600');
+                adminModeBtn.classList.add('bg-red-500', 'hover:bg-red-600');
+                // Sembunyikan form tambah kategori/produk
+                document.getElementById('showAddCategoryFormBtn').classList.add('hidden');
+                document.getElementById('showAddProductFormBtn').classList.add('hidden');
+                addCategoryFormContainer.classList.add('hidden');
+                addProductFormContainer.classList.add('hidden');
+            }
+            renderCategories();
+            renderProducts();
+        };
+        
+        // --- Fungsi Ekspor & Impor Data ---
+        const exportData = () => {
+            const allData = { categories, products };
+            dataJsonTextarea.value = JSON.stringify(allData, null, 2);
+            dataMessage.textContent = 'Data siap untuk disalin.';
+            dataMessage.classList.remove('text-red-500');
+            dataMessage.classList.add('text-green-500');
+        };
+
+        const importData = () => {
+            try {
+                const importedData = JSON.parse(dataJsonTextarea.value);
+                if (importedData && importedData.categories && importedData.products) {
+                    categories = importedData.categories;
+                    products = importedData.products;
+                    saveData();
+                    renderCategories();
+                    renderProducts();
+                    renderProductCategories();
+                    dataMessage.textContent = 'Data berhasil diimpor!';
+                    dataMessage.classList.remove('text-red-500');
+                    dataMessage.classList.add('text-green-500');
+                    showSection(productSection);
+                } else {
+                    dataMessage.textContent = 'Format data JSON tidak valid.';
+                    dataMessage.classList.remove('text-green-500');
+                    dataMessage.classList.add('text-red-500');
+                }
+            } catch (e) {
+                dataMessage.textContent = 'Terjadi kesalahan saat memproses data JSON. Pastikan formatnya benar.';
+                dataMessage.classList.remove('text-green-500');
+                dataMessage.classList.add('text-red-500');
+            }
+        };
+
+        // --- Event Listeners ---
+        showCategoriesBtn.addEventListener('click', () => {
+            showSection(categorySection);
+            renderCategories();
+            renderProductCategories();
+        });
+        
+        showAllProductsBtn.addEventListener('click', () => {
+            renderProducts();
+            showSection(productSection);
+            productFilterCategory.value = 'all';
+        });
+        
+        showDataManagementBtn.addEventListener('click', () => {
+            showSection(dataManagementSection);
+            dataJsonTextarea.value = '';
+            dataMessage.textContent = '';
+        });
+
+        backToProductsBtn.addEventListener('click', () => {
+            renderProducts();
+            showSection(productSection);
+            productFilterCategory.value = 'all';
+        });
+        
+        closeDataManagementBtn.addEventListener('click', () => {
+            showSection(productSection);
+        });
+
+        // Event listener untuk tombol Mode Admin/Log Out
+        adminModeBtn.addEventListener('click', () => {
+            if (isAdminMode) {
+                // Jika mode admin sudah aktif, klik tombol ini berarti log out
+                isAdminMode = false;
+                setAdminModeUI();
+                alert('Anda telah keluar dari Mode Admin.');
+            } else {
+                // Jika mode admin belum aktif, tampilkan modal kata sandi
+                passwordModal.classList.remove('hidden');
+                passwordInput.value = '';
+                passwordMessage.textContent = '';
+                passwordInput.focus();
+            }
+        });
+
+        // Event listener untuk tombol submit password
+        submitPasswordBtn.addEventListener('click', () => {
+            if (passwordInput.value === ADMIN_PASSWORD) {
+                isAdminMode = true;
+                passwordModal.classList.add('hidden');
+                passwordMessage.textContent = '';
+                setAdminModeUI();
+                alert('Mode Admin berhasil diaktifkan!');
+            } else {
+                passwordMessage.textContent = 'Kata sandi salah!';
+            }
+        });
+
+        // Event listener untuk tombol Batal
+        cancelPasswordBtn.addEventListener('click', () => {
+            passwordModal.classList.add('hidden');
+            passwordInput.value = '';
+            passwordMessage.textContent = '';
+        });
+
+        showAddCategoryFormBtn.addEventListener('click', () => {
+            addCategoryFormContainer.classList.toggle('hidden');
+        });
+
+        showAddProductFormBtn.addEventListener('click', () => {
+            addProductFormContainer.classList.toggle('hidden');
+        });
+        
+        productFilterCategory.addEventListener('change', (e) => {
+            const categoryIndex = e.target.value;
+            if (categoryIndex === 'all') {
+                renderProducts();
+            } else {
+                showProductsByCategory(parseInt(categoryIndex));
+            }
+        });
+
+        exportDataBtn.addEventListener('click', exportData);
+        importDataBtn.addEventListener('click', importData);
+
+        categoryForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const categoryNameInput = document.getElementById('categoryName');
+            const newCategoryName = categoryNameInput.value.trim();
+            if (newCategoryName) {
+                if (categoryForm.dataset.editingIndex !== undefined) {
+                    const index = parseInt(categoryForm.dataset.editingIndex);
+                    categories[index] = newCategoryName;
+                    delete categoryForm.dataset.editingIndex;
+                } else {
+                    categories.push(newCategoryName);
+                }
+                saveData();
+                renderCategories();
+                renderProductCategories();
+                categoryNameInput.value = '';
+                categoryForm.querySelector('button').textContent = 'Tambah Kategori';
+            }
+        });
+
+        productForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const productName = document.getElementById('productName').value;
+            const productCategory = document.getElementById('productCategory').value;
+            const productPrice = document.getElementById('productPrice').value;
+            const productImage = document.getElementById('productImage').value;
+            const productDescription = document.getElementById('productDescription').value;
+
+            if (productName && productCategory && productPrice && productDescription) {
+                const newProduct = {
+                    name: productName,
+                    categoryIndex: parseInt(productCategory),
+                    price: parseFloat(productPrice),
+                    imageUrl: productImage,
+                    description: productDescription
+                };
+
+                if (productForm.dataset.editingIndex !== undefined) {
+                    const index = parseInt(productForm.dataset.editingIndex);
+                    products[index] = newProduct;
+                    delete productForm.dataset.editingIndex;
+                } else {
+                    products.push(newProduct);
+                }
+
+                saveData();
+                renderProducts();
+                productForm.reset();
+                productForm.querySelector('button').textContent = 'Tambah Produk';
+            }
+        });
+
+        // --- Fungsi Edit dan Hapus (Global untuk onclick) ---
+        window.editCategory = (index) => {
+            if (!isAdminMode) return;
+            const newName = categories[index];
+            const categoryNameInput = document.getElementById('categoryName');
+            categoryNameInput.value = newName;
+            categoryForm.dataset.editingIndex = index;
+            categoryForm.querySelector('button').textContent = 'Simpan Perubahan';
+            showSection(categorySection);
+            addCategoryFormContainer.classList.remove('hidden');
+            categoryNameInput.focus();
+        };
+
+        window.deleteCategory = (index) => {
+            if (!isAdminMode) return;
+            // Hindari penggunaan alert()
+            if (window.confirm(`Yakin ingin menghapus kategori "${categories[index]}"?`)) {
+                categories.splice(index, 1);
+                products = products.filter(product => product.categoryIndex !== index);
+                saveData();
+                renderCategories();
+                renderProducts();
+            }
+        };
+
+        window.editProduct = (index) => {
+            if (!isAdminMode) return;
+            const productToEdit = products[index];
+            document.getElementById('productName').value = productToEdit.name;
+            document.getElementById('productCategory').value = productToEdit.categoryIndex;
+            document.getElementById('productPrice').value = productToEdit.price;
+            document.getElementById('productImage').value = productToEdit.imageUrl;
+            document.getElementById('productDescription').value = productToEdit.description;
+            productForm.dataset.editingIndex = index;
+            productForm.querySelector('button').textContent = 'Simpan Perubahan';
+            showSection(productSection);
+            addProductFormContainer.classList.remove('hidden');
+        };
+
+        window.deleteProduct = (index) => {
+            if (!isAdminMode) return;
+            // Hindari penggunaan alert()
+            if (window.confirm(`Yakin ingin menghapus produk "${products[index].name}"?`)) {
+                products.splice(index, 1);
+                saveData();
+                renderProducts();
+            }
+        };
+        
+        window.showProductsByCategory = (categoryIndex) => {
+            showProductsByCategory(categoryIndex);
+        };
+
+        window.showProductDetail = (index) => {
+            showProductDetail(index);
+        };
+        
+        // --- Inisialisasi Aplikasi saat halaman dimuat ---
+        document.addEventListener('DOMContentLoaded', () => {
+            renderCategories();
+            renderProductCategories();
+            renderProducts(); // Tampilkan semua produk secara default
+            showSection(productSection); // Pastikan bagian produk terlihat
+            setAdminModeUI(); // Atur tampilan awal
+        });
+    </script>
+</body>
+</html>
